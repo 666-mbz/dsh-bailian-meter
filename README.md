@@ -1,5 +1,7 @@
 # 百炼花费 · dsh-bailian-meter
 
+[![CI](https://github.com/666-mbz/dsh-bailian-meter/actions/workflows/ci.yml/badge.svg)](https://github.com/666-mbz/dsh-bailian-meter/actions/workflows/ci.yml)
+
 给 **DSH Web** 左侧栏加一个「百炼花费」面板：从本机会话日志里统计阿里云百炼渠道的 token 用量，按刊例价估算当前花了多少钱、额度还剩多少。
 
 > 非官方项目，与阿里云、DeepSeek 无关。金额是按公开价格表做的估算，不是阿里云账单。
@@ -26,7 +28,7 @@
 ### 方式二：命令行
 
 ```bash
-git clone https://github.com/<your-name>/dsh-bailian-meter.git
+git clone https://github.com/666-mbz/dsh-bailian-meter.git
 cd dsh-bailian-meter
 dsh plugin --profile web add "$PWD"
 ```

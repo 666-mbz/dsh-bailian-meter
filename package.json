@@ -4,6 +4,14 @@
   "description": "DSH Web 插件：按阿里云百炼刊例价统计本地会话花费，并估算 300 元额度余额。",
   "license": "MIT",
   "author": "dsh-bailian-meter contributors",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/666-mbz/dsh-bailian-meter.git"
+  },
+  "homepage": "https://github.com/666-mbz/dsh-bailian-meter#readme",
+  "bugs": {
+    "url": "https://github.com/666-mbz/dsh-bailian-meter/issues"
+  },
   "type": "module",
   "icon": "./icon.svg",
   "keywords": [
