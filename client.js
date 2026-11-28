@@ -133,10 +133,10 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function FootItem({ label, value }) {
+    function FootItem({ label, value, hint }) {
       return h(
         'div',
-        { className: 'blm-foot-item' },
+        { className: 'blm-foot-item', title: hint || undefined },
         h('span', null, label),
         h('strong', null, value),
       )
@@ -567,7 +567,8 @@ window.__ModuleLoader__.load({
 `
 
     return {
-      inject: ['slots', 'locale', 'uiWorkspace'],
+      // uiWorkspace 不是所有 Harness 版本都有；不硬注入，跳转时再可选获取。
+      inject: ['slots', 'locale'],
       apply(ctx) {
         ctx.effect(
           () =>
@@ -619,7 +620,18 @@ window.__ModuleLoader__.load({
             try {
               const url = manual ? `${STATS_URL}?refresh=1` : STATS_URL
               const response = await fetch(url, { cache: 'no-store' })
-              if (!response.ok) throw new Error(`HTTP ${response.status}`)
+              if (!response.ok) {
+                let detail = ''
+                try {
+                  const body = await response.json()
+                  detail = body && body.error ? String(body.error) : ''
+                } catch {
+                  // 非 JSON 错误响应，退回状态码说明。
+                }
+                if (!detail && response.status === 401) detail = '会话鉴权失败，请刷新 DSH 页面后重试'
+                if (!detail && response.status === 404) detail = '统计接口未注册，请确认插件已在当前 profile 启用并重启'
+                throw new Error(detail || `HTTP ${response.status}`)
+              }
               const next = await response.json()
               if (!mounted.current) return
               setData(next)
@@ -649,10 +661,12 @@ window.__ModuleLoader__.load({
             }
           }, [load])
 
-          const currentId = props.useSessions(selectCurrentSession)
-          const current = data && Array.isArray(data.sessions)
-            ? data.sessions.find((session) => session.id === currentId)
-            : null
+          // 老版桌面端可能没有 useSessions；此时退回「最近计费会话」，至少不显示 0。
+          const useSessions = typeof props.useSessions === 'function' ? props.useSessions : () => undefined
+          const currentId = useSessions(selectCurrentSession)
+          const sessionList = data && Array.isArray(data.sessions) ? data.sessions : []
+          const current = sessionList.find((session) => session.id === currentId) || null
+          const recent = !currentId && sessionList.length ? sessionList[0] : null
 
           const totals = (data && data.totals) || {
             cost: 0, tokens: 0, input: 0, cache: 0, output: 0,
@@ -674,9 +688,14 @@ window.__ModuleLoader__.load({
           const days = (data && Array.isArray(data.days)) ? data.days : []
           const last7Cost = days.reduce((sum, day) => sum + (Number(day.cost) || 0), 0)
           const models = (data && Array.isArray(data.models)) ? data.models : []
-          const sessions = (data && Array.isArray(data.sessions)) ? data.sessions : []
-          const sessionCost = Number(current && current.cost) || 0
-          const currentTitle = (current && current.title) || '当前对话'
+          const sessions = sessionList
+          const focus = current || recent
+          const sessionCost = Number(focus && focus.cost) || 0
+          const currentTitle = current
+            ? current.title
+            : recent
+              ? `${recent.title}（最近）`
+              : '当前对话'
           const offpeak = !!(data && data.pricing && data.pricing.offpeak)
           const periodLabel = data && data.pricing ? data.pricing.label : '按闲时/忙时计价'
 
@@ -856,7 +875,7 @@ window.__ModuleLoader__.load({
                   h(
                     'div',
                     { className: 'blm-hero-foot' },
-                    h(FootItem, { label: '本对话', value: fmtMoney(sessionCost) }),
+                    h(FootItem, { label: '本对话', value: fmtMoney(sessionCost), hint: currentTitle }),
                     h(FootItem, { label: '今日', value: fmtMoney(todayCost) }),
                     h(FootItem, { label: '近 7 天', value: fmtMoney(last7Cost) }),
                   ),
